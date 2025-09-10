@@ -1,0 +1,511 @@
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一 番 目 日・日本語入門ＷＳ | MAPA INTERACTIVO DE JAPON</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos generales */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Modo oscuro */
+        body.dark-mode {
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .dark-mode .panel-info,
+        .dark-mode .detailed-info {
+            background-color: #2d3748;
+            color: #e2e8f0;
+            border: 1px solid #4b5563; /* Borde oscuro para el modo oscuro */
+        }
+        .dark-mode .panel-info h2,
+        .dark-mode .detailed-info h2 {
+            color: #e2e8f0;
+        }
+        .dark-mode .panel-info h3 { /* Títulos de sección en el panel lateral */
+            color: #fca5a5; /* Rojo pálido */
+        }
+        .dark-mode .panel-info p, .dark-mode .panel-info li {
+            color: #a0aec0;
+        }
+        .dark-mode .flipbook-footer {
+            background-color: #1a202c;
+            border: 2px solid #a0aec0;
+        }
+        .dark-mode h1 {
+            color: #e2e8f0; /* Texto en japonés en blanco */
+        }
+        .dark-mode h1 .text-blue-600 {
+            color: #fca5a5; /* "MAPA INTERACTIVO DE JAPON" en rojo pálido */
+        }
+
+        /* Estilos para el mapa */
+        .mapa-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .mapa-svg, .mapa-img {
+            max-width: 500px;
+            width: 100%;
+            height: auto;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        .isla {
+            fill: #95b8d1;
+            stroke: #213555;
+            stroke-width: 0.5px;
+            transition: fill 0.3s ease;
+            cursor: pointer;
+        }
+        .isla:hover {
+            fill: #344c68;
+        }
+        #tokyo-marker {
+            fill: #e74c3c;
+            stroke: #c0392b;
+            stroke-width: 1px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        #tokyo-marker:hover {
+            transform: scale(1.5);
+        }
+        .panel-info {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.5s ease-in-out;
+            border: 1px solid transparent;
+        }
+        .region {
+            stroke: #fff;
+            stroke-width: 1px;
+            transition: fill 0.3s ease;
+            cursor: pointer;
+        }
+
+        /* Estilos del flipbook corregidos */
+        .flipbook-footer {
+            width: 100%;
+            max-width: 800px;
+            min-height: 150px;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            background-color: #4b5563;
+            color: #d1d5db;
+            text-align: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            cursor: pointer;
+            position: relative;
+            overflow: visible;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.6s ease-in-out;
+        }
+        .flip-container {
+            perspective: 1000px;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .flip-container.flipped {
+            transform: rotateY(180deg);
+        }
+        .flip-card {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 1rem;
+        }
+        .flip-card.front {
+            z-index: 2;
+        }
+        .flip-card.back {
+            transform: rotateY(180deg);
+            z-index: 1;
+        }
+        .flip-card h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .flip-card p {
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-start min-h-screen p-8">
+    <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-8 mb-8 text-center relative w-full max-w-6xl">
+        <div class="flex items-center space-x-4">
+            <h1 class="text-4xl font-extrabold text-gray-800">
+                一 番 目 日・日本語入門ＷＳ | <span class="text-blue-600">MAPA INTERACTIVO DE JAPON</span>
+            </h1>
+            <button id="dark-mode-btn" class="p-2 rounded-full text-gray-800 dark:text-gray-200 text-2xl" aria-label="Toggle dark mode">
+                🌙
+            </button>
+        </div>
+        <a href="https://www.ve.emb-japan.go.jp/itpr_es/06_beca.html" target="_blank" class="bg-blue-500 text-white py-2 px-4 rounded-full shadow-lg hover:bg-blue-600 transition-colors">
+            Becas de Japón
+        </a>
+    </div>
+
+    <div class="flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl space-y-8 lg:space-y-0 lg:space-x-8 p-4 bg-white rounded-3xl shadow-2xl">
+        <div class="mapa-container relative">
+            <button id="toggle-map-btn" class="absolute top-4 right-4 bg-blue-500 text-white py-2 px-4 rounded-full shadow-lg hover:bg-blue-600 transition-colors z-10">
+                Ver Regiones
+            </button>
+            <svg id="mapa-islas" class="mapa-svg" viewBox="0 0 1000 1000">
+                <path id="hokkaido" class="isla" d="M800,200 C850,150 900,100 950,50 L950,0 L850,-50 L750,-50 L700,0 L750,100 C700,150 750,200 800,200 Z" data-nombre="Hokkaidō" data-kanji="北海道"/>
+                <path id="honshu" class="isla" d="M650,250 C600,300 550,400 500,500 C450,600 400,700 350,800 C300,850 250,900 200,850 C150,800 100,750 50,700 C100,650 150,600 200,550 C250,500 300,450 350,400 C400,350 450,300 500,250 C550,200 600,150 650,250 Z" data-nombre="Honshū" data-kanji="本州"/>
+                <path id="shikoku" class="isla" d="M200,850 C150,900 100,950 50,950 C100,900 150,850 200,800 C250,850 250,900 200,850 Z" data-nombre="Shikoku" data-kanji="四国"/>
+                <path id="kyushu" class="isla" d="M50,700 C0,750 -50,800 -100,850 C-150,900 -200,950 -250,1000 C-200,1050 -150,1100 -100,1150 C-50,1100 0,1050 50,1000 C100,950 100,900 50,850 C0,800 0,750 50,700 Z" data-nombre="Kyūshū" data-kanji="九州"/>
+                <circle id="tokyo-marker" cx="500" cy="500" r="10"><title>Tokio</title></circle>
+            </svg>
+            <svg id="mapa-regiones" class="mapa-svg hidden" viewBox="0 0 1000 1000">
+                <path id="hokkaido-region" class="region" fill="#f08080" d="M800,200 C850,150 900,100 950,50 L950,0 L850,-50 L750,-50 L700,0 L750,100 C700,150 750,200 800,200 Z" data-nombre="Hokkaidō" data-kanji="北海道"/>
+                <path id="honshu-region" class="region" fill="#f8d838" d="M650,250 C600,300 550,400 500,500 C450,600 400,700 350,800 C300,850 250,900 200,850 C150,800 100,750 50,700 C100,650 150,600 200,550 C250,500 300,450 350,400 C400,350 450,300 500,250 C550,200 600,150 650,250 Z" data-nombre="Honshū" data-kanji="本州"/>
+                <path id="shikoku-region" class="region" fill="#80e0a0" d="M200,850 C150,900 100,950 50,950 C100,900 150,850 200,800 C250,850 250,900 200,850 Z" data-nombre="Shikoku" data-kanji="四国"/>
+                <path id="kyushu-region" class="region" fill="#e0a080" d="M50,700 C0,750 -50,800 -100,850 C-150,900 -200,950 -250,1000 C-200,1050 -150,1100 -100,1150 C-50,1100 0,1050 50,1000 C100,950 100,900 50,850 C0,800 0,750 50,700 Z" data-nombre="Kyūshū" data-kanji="九州"/>
+                <circle id="tokyo-marker-regions" cx="500" cy="500" r="10" fill="#e74c3c"><title>Tokio</title></circle>
+            </svg>
+            <img id="mapa-real" class="mapa-img hidden" src="data:image/png;base64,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" alt="Mapa político real de Japón">
+        </div>
+
+        <div id="panel-info" class="panel-info w-full lg:w-1/3">
+            <h2 id="info-titulo" class="text-3xl font-bold mb-2 text-gray-800">Mapa de Japón</h2>
+            <p id="info-descripcion" class="text-gray-600 mb-6">
+                Descubre las fascinantes regiones de Japón.
+            </p>
+            <div id="info-details" class="space-y-4 text-gray-700">
+                <div id="geografia-section">
+                    <h3 class="text-xl font-semibold text-blue-600">Geografía 🗺️</h3>
+                    <p id="geografia-texto" class="text-sm">Selecciona una región para ver los detalles geográficos.</p>
+                </div>
+                <div id="educacion-section">
+                    <h3 class="text-xl font-semibold text-blue-600">Educación 🎓</h3>
+                    <ul id="educacion-lista" class="list-disc list-inside text-sm">
+                        <li>Selecciona una región para ver la información.</li>
+                    </ul>
+                </div>
+                <div id="economia-section">
+                    <h3 class="text-xl font-semibold text-blue-600">Economía 💰</h3>
+                    <p id="economia-texto" class="text-sm">Selecciona una región para ver los datos económicos.</p>
+                </div>
+                <div id="turismo-section">
+                    <h3 class="text-xl font-semibold text-blue-600">Principales Destinos Turísticos ⛩️</h3>
+                    <p id="turismo-texto" class="text-sm">Selecciona una región para conocer sus principales atractivos.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="full-info-text" class="w-full max-w-6xl mt-8 p-8 bg-white rounded-3xl shadow-2xl hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4" id="full-info-title"></h2>
+        <p class="text-gray-700 leading-relaxed" id="full-info-content"></p>
+    </div>
+
+    <div id="footer-flipbook" class="flipbook-footer">
+        <div id="flip-container" class="flip-container">
+            <div id="flip-front" class="flip-card front">
+                <h3>¿Sabías qué...?</h3>
+                <p>Haz clic para descubrir un dato histórico emocionante de Japón</p>
+            </div>
+            <div id="flip-back" class="flip-card back">
+                <h3 id="fact-title"></h3>
+                <p id="fact-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const infoPanel = document.getElementById('panel-info');
+        const infoTitle = document.getElementById('info-titulo');
+        const infoDescripcion = document.getElementById('info-descripcion');
+        const geografiaText = document.getElementById('geografia-texto');
+        const educacionLista = document.getElementById('educacion-lista');
+        const economiaText = document.getElementById('economia-texto');
+        const turismoText = document.getElementById('turismo-texto');
+        const fullInfoText = document.getElementById('full-info-text');
+        const fullInfoTitle = document.getElementById('full-info-title');
+        const fullInfoContent = document.getElementById('full-info-content');
+        const toggleMapBtn = document.getElementById('toggle-map-btn');
+        const mapaIslas = document.getElementById('mapa-islas');
+        const mapaRegiones = document.getElementById('mapa-regiones');
+        const mapaReal = document.getElementById('mapa-real');
+        const darkModeBtn = document.getElementById('dark-mode-btn');
+
+        const footerFlipbook = document.getElementById('footer-flipbook');
+        const flipContainer = document.getElementById('flip-container');
+        const factTitle = document.getElementById('fact-title');
+        const factText = document.getElementById('fact-text');
+
+        let currentFactIndex = 0;
+        let isInteractiveMap = true;
+
+        const datosRegiones = {
+            hokkaido: {
+                nombre: 'Hokkaidō',
+                kanji: '北海道',
+                descripcion: 'La vasta isla del norte, conocida por su naturaleza salvaje y paisajes nevados.',
+                geografia: 'Hokkaidō es la segunda isla más grande de Japón y la más septentrional. Es un paraíso natural con bosques, montañas volcánicas y lagos. Su geografía es ideal para el esquí y el senderismo.',
+                educacion: [{
+                    universidad: 'Universidad de Hokkaidō',
+                    carreras: 'Investigación agrícola, ciencias naturales.'
+                }],
+                economia: 'Su economía se basa en la agricultura (trigo, papas, productos lácteos), la pesca, la silvicultura y la minería.',
+                turismo: 'El Festival de Nieve de Sapporo, el Parque Nacional de Shiretoko y las estaciones de esquí como Niseko y Furano.',
+                full_geografia: 'Hokkaidō es la segunda isla más grande de Japón y la más septentrional. Caracterizada por inviernos largos y fríos, es un paraíso natural con una vasta extensión de bosques, montañas volcánicas y lagos. Su geografía es ideal para el esquí y el senderismo. Es la región más grande y menos densamente poblada.',
+                full_educacion: 'Alberga la Universidad de Hokkaidō en Sapporo, una de las universidades de investigación más prestigiosas de Japón. Es un centro importante para la investigación agrícola y de ciencias naturales.',
+                full_economia: 'La economía se basa en la agricultura, la pesca, la silvicultura y la minería. Produce el 25% de la producción agrícola de Japón, incluyendo trigo, papas y productos lácteos. El turismo, especialmente en invierno, es un sector en crecimiento.',
+                full_turismo: 'El Festival de Nieve de Sapporo (Yuki Matsuri), el Parque Nacional de Shiretoko, las estaciones de esquí como Niseko y Furano, y el Canal de Otaru.',
+                color: '#f08080'
+            },
+            honshu: {
+                nombre: 'Honshū',
+                kanji: '本州',
+                descripcion: 'La isla principal, corazón cultural, económico y político de Japón, hogar de grandes metrópolis.',
+                geografia: 'Honshū es la isla principal de Japón, el corazón político, económico y cultural. Cuenta con la cordillera de los Alpes Japoneses y el famoso Monte Fuji.',
+                educacion: [{
+                    universidad: 'Universidad de Tokio',
+                    carreras: 'Varias (es una de las mejores)'
+                }, {
+                    universidad: 'Universidad de Kioto',
+                    carreras: 'Varias (es una de las mejores)'
+                }, {
+                    universidad: 'Universidad de Waseda',
+                    carreras: 'Varias (es una de las mejores)'
+                }],
+                economia: 'La economía de Honshū es la más robusta y diversificada, con industrias como la automotriz, tecnológica y financiera en ciudades como Tokio y Osaka.',
+                turismo: 'Tokio (distritos de Shibuya y Shinjuku), Kioto (templos y jardines), el Monte Fuji, y la ciudad de Hiroshima.',
+                full_geografia: 'Honshū es la isla principal y más grande de Japón. Con una geografía diversa que incluye la cordillera de los Alpes Japoneses y el Monte Fuji. Es el corazón político, económico y cultural del país, con la mayoría de su población concentrada en las llanuras costeras.',
+                full_educacion: 'Hogar de las universidades más importantes del país, incluyendo la Universidad de Tokio, la Universidad de Kioto y la Universidad de Waseda. Es el epicentro de la educación superior y la investigación en Japón.',
+                full_economia: 'La economía de Honshū es la más diversificada y robusta. Concentra las industrias automotriz, tecnológica, manufacturera y financiera. Ciudades como Tokio, Osaka y Nagoya son centros globales de comercio y finanzas.',
+                full_turismo: 'Tokio (distritos de Shibuya y Shinjuku), Kioto (templos y jardines), Osaka (gastronomía y vida nocturna), el Monte Fuji, y la ciudad de Hiroshima y el Santuario Itsukushima en Miyajima.',
+                color: '#f8d838'
+            },
+            shikoku: {
+                nombre: 'Shikoku',
+                kanji: '四国',
+                descripcion: 'La más pequeña de las islas principales, famosa por su ruta de peregrinación y paisajes montañosos.',
+                geografia: 'Shikoku es la isla más pequeña de las cuatro principales. Es conocida por su geografía montañosa, sus ríos y sus espectaculares valles y gargantas.',
+                educacion: [{
+                    universidad: 'Universidad de Ehime',
+                    carreras: 'Agricultura, ingeniería y ciencias marinas.'
+                }, {
+                    universidad: 'Universidad de Kagawa',
+                    carreras: 'Agricultura, ingeniería y ciencias marinas.'
+                }],
+                economia: 'Su economía se basa en la agricultura (cultivo de cítricos), la pesca, la industria del papel y el turismo de peregrinación.',
+                turismo: 'La ruta de peregrinación de los 88 templos, el desfiladero de Iya, el Castillo de Matsuyama y el remolino de Naruto.',
+                full_geografia: 'Shikoku es la isla más pequeña de las cuatro principales. Su geografía es montañosa y accidentada, lo que la aísla un poco de Honshū. Es conocida por el flujo de sus ríos, como el Yoshino, y sus espectaculares valles y gargantas. ',
+                full_educacion: 'Su educación se centra en universidades regionales como la Universidad de Ehime y la Universidad de Kagawa, que promueven la investigación en agricultura, ingeniería y ciencias marinas.',
+                full_economia: 'Su economía se basa en la agricultura (cultivo de cítricos), la pesca, y la industria del papel. El turismo de peregrinación es un sector clave debido al famoso Camino de los 88 Templos.',
+                full_turismo: 'La ruta de peregrinación de los 88 templos de Shikoku (Shikoku Henro), el desfiladero de Iya, el Castillo de Matsuyama, y el remolino de Naruto.',
+                color: '#80e0a0'
+            },
+            kyushu: {
+                nombre: 'Kyūshū',
+                kanji: '九州',
+                descripcion: 'La isla volcánica del sur, famosa por sus aguas termales y su rica historia.',
+                geografia: 'Kyūshū es la tercera isla más grande. Su geografía es de clima subtropical y tiene una alta actividad volcánica, con el Monte Aso, uno de los volcanes más activos del mundo.',
+                educacion: [{
+                    universidad: 'Universidad de Kyūshū',
+                    carreras: 'Ingeniería y medicina.'
+                }],
+                economia: 'Es un importante centro industrial para la fabricación de semiconductores, automóviles y maquinaria pesada, además de una notable producción agrícola.',
+                turismo: 'Fukuoka, el Volcán Aso, las aguas termales de Beppu y la ciudad de Nagasaki, un lugar de gran importancia histórica.',
+                full_geografia: 'Kyūshū es la tercera isla más grande y la más al sur. Caracterizada por un clima subtropical y una alta actividad volcánica, con el Monte Aso como uno de los volcanes más activos del mundo. Es una región de belleza natural con aguas termales y densos bosques. ',
+                full_educacion: 'La Universidad de Kyūshū en Fukuoka es una de las más grandes y respetadas de Japón, con un enfoque en la ingeniería y la medicina.',
+                full_economia: 'Es un centro industrial importante para la fabricación de semiconductores, automóviles y maquinaria pesada. Además, su agricultura es notable por la producción de batatas, té y arroz.',
+                full_turismo: 'Fukuoka (vida urbana y gastronomía), el Volcán Aso, las aguas termales de Beppu y Kurokawa Onsen, y la ciudad de Nagasaki, un lugar de gran importancia histórica.',
+                color: '#e0a080'
+            },
+            tokyo: {
+                nombre: 'Tokio',
+                kanji: '東京',
+                descripcion: 'La capital de Japón, una metrópolis vibrante que fusiona lo tradicional con lo ultra-moderno.',
+                geografia: 'Tokio es la bulliciosa capital de Japón, una metrópolis que mezcla la arquitectura ultramoderna con los templos tradicionales. Se encuentra en la isla de Honshū.',
+                educacion: [{
+                    universidad: 'Universidad de Tokio',
+                    carreras: 'Varias (es la universidad más prestigiosa)'
+                }],
+                economia: 'El centro financiero, tecnológico y de negocios de Japón y uno de los más importantes a nivel mundial. Alberga la sede de innumerables corporaciones globales.',
+                turismo: 'El Templo Sensoji, el Palacio Imperial, el Cruce de Shibuya, y las áreas de Shinjuku y Akihabara.',
+                full_geografia: 'Tokio es la bulliciosa capital de Japón, una metrópolis que mezcla la arquitectura ultramoderna con los templos tradicionales. Se encuentra en la isla de Honshū en la región de Kanto.',
+                full_educacion: 'Sede de la Universidad de Tokio y otras prestigiosas instituciones, es el centro neurálgico de la educación y la innovación en Japón.',
+                full_economia: 'El centro financiero, tecnológico y de negocios de Japón y uno de los más importantes a nivel mundial. Alberga la sede de innumerables corporaciones globales.',
+                full_turismo: 'El Templo Sensoji, el Palacio Imperial, el Cruce de Shibuya, y las áreas de Shinjuku y Akihabara.',
+                color: '#e74c3c'
+            }
+        };
+
+        const datosHistoricos = [
+            {
+                titulo: "La Era Samurai",
+                texto: "Entre los siglos XII y XIX, Japón fue gobernado por samuráis, una clase militar de élite. Su código de honor, el Bushidō, se centraba en la lealtad, la disciplina y el respeto."
+            },
+            {
+                titulo: "El Período Edo",
+                texto: "Desde 1603 hasta 1868, Japón vivió un período de aislamiento conocido como 'sakoku'. Esto permitió el desarrollo de una cultura y artes únicas, como el teatro kabuki y las impresiones Ukiyo-e."
+            },
+            {
+                titulo: "La Restauración Meiji",
+                texto: "En 1868, el emperador Meiji restauró el poder imperial. Este cambio radical transformó a Japón en una potencia mundial, adoptando tecnología y conocimientos de occidente de manera acelerada."
+            },
+            {
+                titulo: "El Monte Fuji",
+                texto: "Aunque es un símbolo icónico de Japón, el Monte Fuji ha sido considerado sagrado por el sintoísmo y el budismo. Durante siglos, las mujeres tuvieron prohibido escalarlo."
+            }
+        ];
+
+        function updateInfoPanel(nombre, kanji, descripcion, data, color) {
+            infoTitle.innerHTML = `${nombre} <span class="text-gray-500 text-2xl">(${kanji})</span>`;
+            infoDescripcion.textContent = descripcion;
+            geografiaText.textContent = data.geografia;
+            
+            educacionLista.innerHTML = '';
+            data.educacion.forEach(edu => {
+                const li = document.createElement('li');
+                li.textContent = `${edu.universidad}: ${edu.carreras}`;
+                educacionLista.appendChild(li);
+            });
+
+            economiaText.textContent = data.economia;
+            turismoText.textContent = data.turismo;
+            infoPanel.style.backgroundColor = color;
+            fullInfoTitle.textContent = `Información detallada de ${nombre} (${kanji})`;
+            fullInfoContent.textContent = `${data.full_geografia}\n\n${data.full_educacion}\n\n${data.full_economia}\n\n${data.full_turismo}`;
+            fullInfoText.classList.remove('hidden');
+        }
+
+        function resetInfoPanel() {
+            infoTitle.innerHTML = 'Mapa de Japón';
+            infoDescripcion.textContent = 'Descubre las fascinantes regiones de Japón.';
+            geografiaText.textContent = 'Selecciona una región para ver los detalles geográficos.';
+            educacionLista.innerHTML = '<li>Selecciona una región para ver la información.</li>';
+            economiaText.textContent = 'Selecciona una región para ver los datos económicos.';
+            turismoText.textContent = 'Selecciona una región para conocer sus principales atractivos.';
+            infoPanel.style.backgroundColor = '#ffffff';
+            fullInfoText.classList.add('hidden');
+        }
+
+        function setupMapListeners() {
+            const islas = document.querySelectorAll('.isla');
+            const regiones = document.querySelectorAll('.region');
+            const tokyoMarker = document.getElementById('tokyo-marker');
+            const tokyoMarkerRegions = document.getElementById('tokyo-marker-regions');
+
+            islas.forEach(isla => {
+                isla.removeEventListener('click', islaClickHandler);
+                isla.addEventListener('click', islaClickHandler);
+            });
+
+            regiones.forEach(region => {
+                region.removeEventListener('click', regionClickHandler);
+                region.addEventListener('click', regionClickHandler);
+            });
+
+            if (tokyoMarker) {
+                tokyoMarker.removeEventListener('click', tokyoClickHandler);
+                tokyoMarker.addEventListener('click', tokyoClickHandler);
+            }
+            if (tokyoMarkerRegions) {
+                tokyoMarkerRegions.removeEventListener('click', tokyoClickHandler);
+                tokyoMarkerRegions.addEventListener('click', tokyoClickHandler);
+            }
+        }
+
+        function islaClickHandler(event) {
+            const islaId = event.target.id;
+            const data = datosRegiones[islaId];
+            if (data) {
+                updateInfoPanel(data.nombre, data.kanji, data.descripcion, data, data.color);
+            }
+        }
+
+        function regionClickHandler(event) {
+            const regionId = event.target.id.replace('-region', '');
+            const data = datosRegiones[regionId];
+            if (data) {
+                updateInfoPanel(data.nombre, data.kanji, data.descripcion, data, data.color);
+            }
+        }
+
+        function tokyoClickHandler() {
+            const data = datosRegiones['tokyo'];
+            if (data) {
+                updateInfoPanel(data.nombre, data.kanji, data.descripcion, data, data.color);
+            }
+        }
+        
+        toggleMapBtn.addEventListener('click', () => {
+            if (isInteractiveMap) {
+                mapaIslas.classList.add('hidden');
+                mapaRegiones.classList.add('hidden');
+                mapaReal.classList.remove('hidden');
+                toggleMapBtn.textContent = 'Ver Mapa Interactivo';
+                isInteractiveMap = false;
+            } else {
+                mapaIslas.classList.remove('hidden');
+                mapaRegiones.classList.add('hidden');
+                mapaReal.classList.add('hidden');
+                toggleMapBtn.textContent = 'Ver Mapa de Regiones';
+                isInteractiveMap = true;
+            }
+            resetInfoPanel();
+            setupMapListeners();
+        });
+
+        footerFlipbook.addEventListener('click', () => {
+            if (!flipContainer.classList.contains('flipped')) {
+                const fact = datosHistoricos[currentFactIndex];
+                factTitle.textContent = fact.titulo;
+                factText.textContent = fact.texto;
+                flipContainer.classList.add('flipped');
+                currentFactIndex = (currentFactIndex + 1) % datosHistoricos.length;
+            } else {
+                flipContainer.classList.remove('flipped');
+            }
+        });
+        
+        darkModeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDarkMode = document.body.classList.contains('dark-mode');
+            darkModeBtn.textContent = isDarkMode ? '☀️' : '🌙';
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupMapListeners();
+            // Inicializar el marcador de Tokio para que sea clickeable incluso al inicio
+            const tokyoMarker = document.getElementById('tokyo-marker');
+            if (tokyoMarker) {
+                tokyoMarker.addEventListener('click', tokyoClickHandler);
+            }
+        });
+    </script>
+</body>
+</html>
